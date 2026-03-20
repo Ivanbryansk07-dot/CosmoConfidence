@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Космический Анализатор Уверенности</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0b0b1a;
+      color: #d0f0ff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: 
+        radial-gradient(circle, #ffffff 1px, transparent 1px),
+        radial-gradient(circle, #a0d0ff 1px, transparent 1px),
+        radial-gradient(circle, #60c0ff 1px, transparent 1px);
+      background-size: 100px 100px, 150px 150px, 200px 200px;
+      background-position: 0 0, 50px 50px, 100px 100px;
+      opacity: 0.4;
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 40px;
+      background: rgba(12, 12, 30, 0.85);
+      border-radius: 18px;
+      box-shadow: 0 0 30px rgba(30, 100, 200, 0.3);
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(80, 180, 255, 0.2);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.3em;
+      margin-bottom: 12px;
+      color: #60d0ff;
+      text-shadow: 0 0 12px rgba(100, 200, 255, 0.6);
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #a0d8ff;
+      margin-bottom: 30px;
+      font-size: 1.1em;
+      line-height: 1.5;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 100%;
+      height: 100px;
+      padding: 12px 16px;
+      background: rgba(8, 8, 25, 0.9);
+      border: 2px solid #3a6a9a;
+      border-radius: 10px;
+      color: #e0f7ff;
+      font-size: 1em;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      resize: vertical;
+      margin: 15px 0;
+      box-sizing: border-box;
+      line-height: 1.5;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #50a0ff;
+      box-shadow: 0 0 15px rgba(80, 160, 255, 0.5);
+      background: rgba(10, 10, 30, 0.95);
+    }
+
+    textarea::placeholder {
+      color: #6a8aaa;
+      opacity: 0.8;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      max-width: 400px;
+      margin: 20px auto 0;
+      padding: 14px 28px;
+      background: linear-gradient(135deg, #1a2a4a, #0f1a30);
+      color: #a0d8ff;
+      border: 2px solid rgba(100, 180, 255, 0.4);
+      border-radius: 12px;
+      font-size: 1.1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #22365a, #152540);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0, 80, 160, 0.4);
+      border-color: rgba(100, 180, 255, 0.7);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .result-box {
+      margin-top: 30px;
+      padding: 25px;
+      background: rgba(15, 15, 40, 0.9);
+      border-radius: 12px;
+      border-left: 5px solid #50a0ff;
+      line-height: 1.7;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      font-size: 0.95em;
+    }
+
+    .result-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-box b {
+      color: #60d0ff;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        margin: 20px;
+        padding: 25px;
+      }
+      h1 { font-size: 1.8em; }
+      textarea { height: 90px; font-size: 0.95em; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🌌 Космический Анализатор Уверенности</h1>
+    <p class="subtitle">Напиши любой текст — я помогу тебе звучать как настоящий лидер.</p>
+
+    <textarea id="userText" placeholder="Например: «Наверное, у меня получится…»"></textarea>
+    <button onclick="analyze()">Анализировать</button>
+    <div id="resultContainer"></div>
+  </div>
+
+  <script>
+    function analyzeConfidence(text) {
+      // === 1. ВАЛИДАЦИЯ ===
+      
+      // Пустой ввод
+      if (!text || !text.trim()) {
+        return "📝 <b>Пожалуйста, напиши хотя бы одно предложение.</b><br>Например: <i>«Я думаю, что этот проект получится»</i>";
+      }
+
+      const cleanText = text.trim();
+      
+      // Длина >1000
+      if (cleanText.length > 1000) {
+        return "⚠️ <b>Текст слишком длинный.</b><br>Пожалуйста, сократи до 1000 символов.";
+      }
+
+      // Нет кириллицы (латиница / цифры / знаки)
+      if (!/[а-яА-ЯёЁ]/.test(cleanText)) {
+        return "🤔 <b>Я понимаю только русский язык.</b><br>Пожалуйста, напиши текст кириллицей.<br>Например: <i>«Наверное, я справлюсь»</i>";
+      }
+
+      // === 2. СЛОВАРИ МАРКЕРОВ ===
+      const lowMarkers = {
+        "наверное": "слово-сомнение",
+        "возможно": "слово-сомнение",
+        "может быть": "фраза-неуверенность",
+        "как бы": "маркер колебания",
+        "типа": "разговорное ослабление",
+        "вроде": "неопределённость",
+        "просто": "занижение важности",
+        "немного": "смягчение",
+        "кажется": "уход от ответственности",
+        "по-моему": "ослабление позиции",
+        "как-нибудь": "неопределённость",
+        "что-то": "неопределённость",
+        "что-нибудь": "неопределённость",
+        "как-то": "неопределённость"
+      };
+
+      const highMarkers = {
+        "точно": "слово силы",
+        "гарантирую": "сильная позиция",
+        "факт": "уверенность",
+        "уверен": "ясная позиция",
+        "знаю": "знание, а не мнение",
+        "доказано": "опора на факты"
+      };
+
+      const textLower = cleanText.toLowerCase();
+      
+      // === 3. ПОИСК МАРКЕРОВ ===
+      let foundLow = [];
+      for (let [phrase, desc] of Object.entries(lowMarkers)) {
+        if (textLower.includes(phrase)) foundLow.push([phrase, desc]);
+      }
+
+      let foundHigh = [];
+      for (let [phrase, desc] of Object.entries(highMarkers)) {
+        if (textLower.includes(phrase)) foundHigh.push([phrase, desc]);
+      }
+
+      // === 4. ЭВРИСТИКИ ===
+      let issues = [];
+      if (cleanText.includes("...")) issues.push("многоточие — незавершённость");
+      if (cleanText.endsWith("?") && !/почему|как|что|где|зачем|когда|кто|который/i.test(cleanText)) {
+        issues.push("риторический вопрос — сомнение");
+      }
+      if (!/я/i.test(textLower) && cleanText.split(/\s+/).length > 5) {
+        issues.push("отсутствует «я» — уход от позиции");
+      }
+
+      // === 5. ФОРМИРОВАНИЕ ОТВЕТА ===
+      let response = "🔍 <b>Анализ уровня уверенности:</b><br><br>";
+
+      if (foundLow.length > 0) {
+        response += "<b>🔸 Слова-ослабители:</b><br>";
+        for (let [phrase, desc] of foundLow) {
+          response += `• «<span style="color:#ff9060;font-weight:600;">${phrase}</span>» — ${desc}<br>`;
+        }
+        response += "<br>";
+      }
+
+      if (issues.length > 0) {
+        response += "<b>🔸 Скрытые маркеры неуверенности:</b><br>";
+        for (let issue of issues) response += `• ${issue}<br>`;
+        response += "<br>";
+      }
+
+      if (foundHigh.length > 0) {
+        response += "<b>✅ Слова силы:</b><br>";
+        for (let [phrase, desc] of foundHigh) {
+          response += `• «<span style="color:#50ff90;font-weight:600;">${phrase}</span>» — ${desc}<br>`;
+        }
+        response += "<br>";
+      }
+
+      // === 6. ИТОГОВЫЕ СООБЩЕНИЯ ===
+      
+      // Ничего не найдено
+      if (foundLow.length === 0 && issues.length === 0 && foundHigh.length === 0) {
+        response += "<b>ℹ️ Интересно:</b><br>";
+        response += "Текст нейтральный. Добавь слова силы: «точно», «гарантирую», «уверен».<br>";
+        response += "Используй «я»: «<span style='color:#50ff90'>Я предлагаю</span>», «<span style='color:#50ff90'>Я сделаю</span>»";
+        return response;
+      }
+      
+      // Только слова силы — хвалим
+      if (foundLow.length === 0 && issues.length === 0 && foundHigh.length > 0) {
+        response += "<b>🌟 Отлично!</b><br>";
+        response += "Твой текст звучит уверенно и убедительно.<br>";
+        response += "<b>Так держать!</b>";
+        return response;
+      }
+
+      // Есть проблемы — даём совет
+      response += "<b>💡 Совет:</b><br>";
+      response += "Замени слова-сомнения на чёткие формулировки:<br>";
+      response += "❌ «Наверное, это можно как-то улучшить…»<br>";
+      response += "✅ «<span style='color:#50ff90'>Я предлагаю улучшить это так: ...</span>»";
+      return response;
+    }
+
+    function analyze() {
+      const input = document.getElementById("userText").value;
+      const container = document.getElementById("resultContainer");
+      const newResult = document.createElement("div");
+      newResult.className = "result-box";
+      newResult.innerHTML = analyzeConfidence(input);
+      container.innerHTML = "";
+      container.appendChild(newResult);
+      setTimeout(() => {
+        newResult.classList.add("visible");
+        newResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 10);
+    }
+
+    // Обработка Enter
+    document.getElementById("userText").addEventListener("keydown", function(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        analyze();
+      }
+    });
+  </script>
+</body>
+</html>
